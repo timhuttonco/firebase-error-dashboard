@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
  <meta charset="UTF-8">
- <title>Kingfisher - Firebase Error Tracker</title>
+ <title>Firebase Error Tracker</title>
  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -17,7 +17,7 @@
    <header class="mb-8 border-b pb-4 flex justify-between items-center">
      <div>
        <h1 class="text-3xl font-bold tracking-tight text-gray-900">Firebase Error Tracking</h1>
-       <p class="text-sm text-gray-500 mt-1">Cross-property GA4 app implementation error tracking - data available from 16 May 2026</p>
+       <p class="text-sm text-gray-500 mt-1">Cross-property GA4 app implementation error tracking</p>
      </div>
      <div class="flex space-x-3">
        <button id="backfillBtn" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded shadow-sm transition">
@@ -127,11 +127,16 @@
  </div>
 
 
-// REPLACE WITH FIREBASE CONFIG EXAMPLE
- <script src="/auth-gatekeeper.js"></script>
-
-
  <script>
+     // Your Firebase configuration object from the Firebase Console - UPDATE
+    const firebaseConfig = {
+        apiKey: "abcd1234-your-api-key", 
+        authDomain: "your-app-id.firebaseapp.com",
+        projectId: "your-app-id",
+        storageBucket: "your-app-id.appspot.com",
+        messagingSenderId: "1234567890",
+        appId: "1:123456:web:abcdef"
+    };
    const db = firebase.firestore();
    // Replace region where needed
    const functions = firebase.app().functions('europe-west2');
@@ -214,7 +219,7 @@
    }
 
 
-   // Perspective A: Property -> Code -> Date
+   // Property -> Code -> Date
    function renderPropertyHierarchy(tbody) {
      const propertyGroups = {};
      rawDataset.forEach(row => {
@@ -326,7 +331,7 @@
    }
 
 
-   // Perspective B: Error Code -> Property -> Date
+   // Error Code -> Property -> Date
    function renderErrorCodeHierarchy(tbody) {
      const codeGroups = {};
      rawDataset.forEach(row => {
@@ -485,7 +490,7 @@
    }
 
 
-   // --- CHART ENGINE RENDERING CONTROLS ---
+   // --- Chart rendering ---
    function applyChartDataFilter() {
      if (!isolatedChartFilter) {
        renderChart(rawDataset);

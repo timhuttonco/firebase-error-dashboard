@@ -1,17 +1,25 @@
 // =========================================================================
 // Firebase error tracking
 // =========================================================================
-
-
+if (admin.apps.length === 0) {
+admin.initializeApp();
+}
+const { logger } = require("firebase-functions");
+const cors = require('cors')({ origin: true });
+const admin = require('firebase-admin');
+const { BigQuery } = require('@google-cloud/bigquery');
+const bigquery = new BigQuery();
 const { onCall } = require("firebase-functions/v2/https");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const db = admin.firestore();
 
 
 // Array for multiple BQ tables (if needed)
 const PROPERTIES = [
- { name: 'B&Q UK', tableId: 'b-and-q.analytics_383197094' },
- { name: 'Tradepoint', tableId: 'b-and-q.analytics_387987939' },
- { name: 'CAFR', tableId: 'castorama-ng.analytics_387446325' },
- { name: 'CAPL', tableId: 'castorama-ng.analytics_387417354' }
+ { name: 'Property 1', tableId: 'googlecloudproject.bqtablename' },
+ { name: 'Property 2', tableId: 'googlecloudproject.bqtablename2' },
+ { name: 'Property 3', tableId: 'googlecloudproject.bqtablename3' },
+ { name: 'Property 4', tableId: 'googlecloudproject.bqtablename4' },
 ];
 
 
@@ -88,6 +96,7 @@ async function syncFirebaseErrorMetrics(startOffsetDays, endOffsetDays) {
 */
 exports.dailyFirebaseErrorSync = onSchedule({
  schedule: "0 4 * * *",
+ // Replace region where needed
  region: "europe-west2"
 }, async (event) => {
  logger.info("Beginning rolling 3-day automated overwrite synchronization sync step...");
@@ -98,10 +107,11 @@ exports.dailyFirebaseErrorSync = onSchedule({
 /**
 * Manual backfill trigger
 * Region will need to be updated if using different one
-* CORS is dynamically whitelisted to process actions originating from the site - update URL for where you deploy.
+* CORS is dynamically whitelisted to process actions originating from the site
+* update URL for where you deploy.
 */
 exports.triggerHistoricErrorBackfill = onCall({
- cors: ["https://kingfisher-group-measurement.web.app"],
+ cors: ["https://examplefirebaseproject.web.app"],
  region: "europe-west2"
 }, async (request) => {
  const lookbackRange = request.data.days || 30;
