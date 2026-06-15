@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+ <meta charset="UTF-8">
+ <title>Kingfisher - Firebase Error Tracker</title>
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+ <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans p-8">
+
+
+ <div class="max-w-7xl mx-auto">
+   <header class="mb-8 border-b pb-4 flex justify-between items-center">
+     <div>
+       <h1 class="text-3xl font-bold tracking-tight text-gray-900">Firebase Error Tracking</h1>
+       <p class="text-sm text-gray-500 mt-1">Cross-property GA4 app implementation error tracking - data available from 16 May 2026</p>
+     </div>
+     <div class="flex space-x-3">
+       <button id="backfillBtn" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded shadow-sm transition">
+         Run 30-Day Backfill
+       </button>
+     </div>
+   </header>
+
+
+   <div class="bg-white p-4 rounded-xl shadow-sm mb-6 flex flex-wrap gap-4 items-end">
+     <div>
+       <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Start Date</label>
+       <input type="date" id="startDate" class="border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+     </div>
+     <div>
+       <label class="block text-xs font-bold uppercase text-gray-500 mb-1">End Date</label>
+       <input type="date" id="endDate" class="border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+     </div>
+     <button id="filterBtn" class="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded shadow-sm transition">
+       Apply Filter
+     </button>
+   </div>
+
+
+   <div class="bg-white p-6 rounded-xl shadow-sm mb-6">
+     <div class="flex justify-between items-center mb-4">
+       <h3 class="text-lg font-semibold text-gray-700">Error Trends</h3>
+       <button id="resetChartFilter" class="hidden px-2.5 py-1 border border-gray-300 rounded text-xs bg-gray-50 hover:bg-gray-100 font-medium transition text-gray-600">
+         Reset Filter
+       </button>
+     </div>
+     <div class="relative h-80 w-full">
+       <canvas id="errorChart"></canvas>
+     </div>
+   </div>
+
+
+   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+     <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
+       <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-4 pb-2 border-b border-gray-100">
+         <div>
+           <h3 id="tableTitle" class="text-lg font-semibold text-gray-700">App & Error Breakdown</h3>
+           <span class="text-xs text-gray-400 block mt-0.5">Click arrows to expand rows • Click tags to update chart</span>
+         </div>
+        
+         <div class="bg-gray-100 p-1 rounded-lg flex items-center self-start sm:self-auto">
+           <button id="togglePropView" class="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all bg-white text-blue-700 shadow-sm">
+             By Property
+           </button>
+           <button id="toggleCodeView" class="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all text-gray-500 hover:text-gray-900">
+             By Error Code
+           </button>
+         </div>
+       </div>
+
+
+       <table class="w-full text-left border-collapse">
+         <thead>
+           <tr class="border-b text-xs font-bold uppercase text-gray-400 bg-gray-50">
+             <th class="p-3 w-10"></th>
+             <th id="primaryTh" class="p-3">Property Name</th>
+             <th id="secondaryTh" class="p-3">Details Summary</th>
+             <th class="p-3 text-right w-40">Error Count</th>
+           </tr>
+         </thead>
+         <tbody id="tableBody" class="text-sm select-none">
+           </tbody>
+       </table>
+     </div>
+
+
+     <div class="bg-white p-6 rounded-xl shadow-sm">
+       <h3 class="text-lg font-semibold text-gray-700 mb-3">Firebase Error Glossary</h3>
+       <p class="text-xs text-gray-400 mb-4">Index of Firebase Analytics SDK error definitions. Full docs <a href="https://firebase.google.com/docs/analytics/errors" target="_blank" title="Analytics Error Codes">here</a>.
+       <div class="space-y-3 text-xs overflow-y-auto max-h-[500px] pr-2">
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 1:</b> Invalid Firebase Project ID assigned to app instance</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 2:</b> Event name is invalid (empty, too long, invalid characters)</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 3:</b> Event parameter name is invalid (empty, too long, invalid characters)</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 4:</b> Event parameter value is too long</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 5:</b> Event has more than 25 parameters</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 6:</b> User property name is invalid (empty, too long, invalid characters)</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 7:</b> User property value is too long</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 8:</b> App Instance logs more than 500 unique event types</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 9:</b>    App Instance sets more than 25 unique user properties</div>
+         <div class="p-2 bg-gray-50 rounded"><b class="text-gray-700">Code 10:</b> App Instance exceeds conversion event limit in a single day</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 11:</b> App Instance logs blocked event</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 12:</b> App Instance sets blocked user property</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 13:</b> Event name is reserved</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 14:</b> Event parameter name is reserved</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 15:</b> User property name is reserved</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 17:</b> Parameter array length exceeds limit (200)</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 18:</b> Missing or invalid value parameter type</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 19:</b> Missing currency parameter on a conversion event</div>
+         <div class="p-2 bg-red-50 rounded"><b class="text-red-700">Code 20:</b> Event array parameter name is invalid</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 21:</b> Event does not support array parameters</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 22:</b> Item cannot contain an array-based parameter</div>
+         <div class="p-2 bg-gray-50 rounded"><b class="text-gray-700">Code 23:</b> Item cannot contain custom parameters</div>
+         <div class="p-2 bg-blue-50 rounded"><b class="text-blue-700">Code 25:</b> Item array not supported on client's version of Google Play Services (Android Only)</div>
+         <div class="p-2 bg-amber-50 rounded"><b class="text-amber-700">Code 28:</b> Item has more than 27 custom parameters</div>
+       </div>
+     </div>
+
+
+
+   </div>
+ </div>
+
+
+// REPLACE WITH FIREBASE CONFIG EXAMPLE
+ <script src="/auth-gatekeeper.js"></script>
+
+
+ <script>
+   const db = firebase.firestore();
+   // Replace region where needed
+   const functions = firebase.app().functions('europe-west2');
+
+
+   let rawDataset = [];
+   let errorChart = null;
+   let currentViewMode = 'property';
+   let isolatedChartFilter = null;
+
+
+   // --- Timing setting ---
+   const today = new Date();
+   const yesterday = new Date(today);
+   yesterday.setDate(today.getDate() - 1);
+   const defaultStart = new Date(today);
+   defaultStart.setDate(today.getDate() - 7);
+
+
+   const yesterdayString = yesterday.toISOString().split('T')[0];
+   const startString = defaultStart.toISOString().split('T')[0];
+
+
+   document.getElementById('startDate').setAttribute('max', yesterdayString);
+   document.getElementById('endDate').setAttribute('max', yesterdayString);
+   document.getElementById('startDate').value = startString;
+   document.getElementById('endDate').value = yesterdayString;
+
+
+   async function loadData() {
+     const startVal = document.getElementById('startDate').value;
+     const endVal = document.getElementById('endDate').value;
+    
+     try {
+       const querySnapshot = await db.collection('firebase_error_metrics')
+         .where('date', '>=', startVal)
+         .where('date', '<=', endVal)
+         .orderBy('date', 'asc')
+         .get();
+
+
+       rawDataset = [];
+       querySnapshot.forEach(doc => rawDataset.push(doc.data()));
+
+
+       isolatedChartFilter = null;
+       document.getElementById('resetChartFilter').classList.add('hidden');
+      
+       buildViewLayout();
+     } catch (err) {
+       console.error("Firestore loading error:", err);
+     }
+   }
+
+
+   // --- Rendering ---
+   function buildViewLayout() {
+     const tbody = document.getElementById('tableBody');
+     tbody.innerHTML = '';
+    
+     if (rawDataset.length === 0) {
+       tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">No error logging records located inside selection range.</td></tr>`;
+       renderChart(rawDataset);
+       return;
+     }
+
+
+     if (currentViewMode === 'property') {
+       document.getElementById('primaryTh').innerText = 'Property Name';
+       document.getElementById('secondaryTh').innerText = 'Details Summary';
+       renderPropertyHierarchy(tbody);
+     } else {
+       document.getElementById('primaryTh').innerText = 'Error Mapping';
+       document.getElementById('secondaryTh').innerText = 'Impacted Properties';
+       renderErrorCodeHierarchy(tbody);
+     }
+
+
+     applyChartDataFilter();
+   }
+
+
+   // Perspective A: Property -> Code -> Date
+   function renderPropertyHierarchy(tbody) {
+     const propertyGroups = {};
+     rawDataset.forEach(row => {
+       if (!propertyGroups[row.propertyName]) {
+         propertyGroups[row.propertyName] = { total: 0, codes: {} };
+       }
+       propertyGroups[row.propertyName].total += row.count;
+      
+       if (!propertyGroups[row.propertyName].codes[row.errorCode]) {
+         propertyGroups[row.propertyName].codes[row.errorCode] = { total: 0, dates: {} };
+       }
+       propertyGroups[row.propertyName].codes[row.errorCode].total += row.count;
+      
+       if (!propertyGroups[row.propertyName].codes[row.errorCode].dates[row.date]) {
+         propertyGroups[row.propertyName].codes[row.errorCode].dates[row.date] = 0;
+       }
+       propertyGroups[row.propertyName].codes[row.errorCode].dates[row.date] += row.count;
+     });
+
+
+     Object.keys(propertyGroups).sort().forEach((pName, pIdx) => {
+       const pData = propertyGroups[pName];
+       const pRowId = `p_${pIdx}`;
+      
+       const tr = document.createElement('tr');
+       tr.className = "border-b border-gray-100 hover:bg-gray-50/50 cursor-pointer font-medium text-gray-900";
+       tr.dataset.target = pRowId;
+       tr.innerHTML = `
+         <td class="p-3 text-center text-gray-400 text-xs transition-transform duration-200 fold-arrow">▶</td>
+         <td class="p-3 font-semibold">${pName}</td>
+         <td class="p-3 text-xs text-gray-400 uppercase tracking-wider">${Object.keys(pData.codes).length} Unique Codes</td>
+         <td class="p-3 text-right font-bold text-gray-900">${pData.total.toLocaleString()}</td>
+       `;
+       tbody.appendChild(tr);
+
+
+       const subContainerTr = document.createElement('tr');
+       subContainerTr.id = pRowId;
+       subContainerTr.className = "hidden bg-gray-50/40";
+       const subCell = document.createElement('td');
+       subCell.colSpan = 4;
+       subCell.className = "p-0 border-b border-gray-100";
+      
+       const subTable = document.createElement('table');
+       subTable.className = "w-full border-l-4 border-blue-500 text-left bg-gray-50/40";
+       const subTbody = document.createElement('tbody');
+
+
+       Object.keys(pData.codes).sort((a,b)=>parseInt(a)-parseInt(b)).forEach((cCode, cIdx) => {
+         const cData = pData.codes[cCode];
+         const cRowId = `${pRowId}_c_${cIdx}`;
+        
+         const cTr = document.createElement('tr');
+         cTr.className = "border-b border-gray-100/70 hover:bg-gray-100/50 cursor-pointer text-gray-700 text-xs";
+         cTr.dataset.target = cRowId;
+         cTr.innerHTML = `
+           <td class="p-2.5 pl-6 w-10 text-center text-gray-400 text-[10px] fold-arrow">▶</td>
+           <td class="p-2.5">
+             <span class="chart-filter-tag px-2 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-full font-mono font-bold transition shadow-sm"
+                   data-prop="${pName}" data-code="${cCode}">
+               Code ${cCode}
+             </span>
+           </td>
+           <td class="p-2.5 text-gray-400 italic">Click error code to update graph</td>
+           <td class="p-2.5 text-right font-semibold pr-12">${cData.total.toLocaleString()}</td>
+         `;
+         subTbody.appendChild(cTr);
+
+
+         const dateContainerTr = document.createElement('tr');
+         dateContainerTr.id = cRowId;
+         dateContainerTr.className = "hidden bg-white";
+         const dateCell = document.createElement('td');
+         dateCell.colSpan = 4;
+         dateCell.className = "p-0";
+
+
+         const dateTable = document.createElement('table');
+         dateTable.className = "w-full border-l-4 border-amber-500 text-left bg-white text-xs text-gray-600";
+         const dateTbody = document.createElement('tbody');
+
+
+         Object.keys(cData.dates).sort((a,b)=>b.localeCompare(a)).forEach(dt => {
+           const dCount = cData.dates[dt];
+           const dTr = document.createElement('tr');
+           dTr.className = "border-b border-gray-50 hover:bg-gray-50/30";
+           dTr.innerHTML = `
+             <td class="p-2 pl-14 text-gray-400 font-mono">${dt}</td>
+             <td class="p-2 text-right pr-24 font-medium">${dCount.toLocaleString()}</td>
+           `;
+           dateTbody.appendChild(dTr);
+         });
+        
+         dateTable.appendChild(dateTbody);
+         dateCell.appendChild(dateTable);
+         dateContainerTr.appendChild(dateCell);
+         subTbody.appendChild(dateContainerTr);
+       });
+
+
+       subTable.appendChild(subTbody);
+       subCell.appendChild(subTable);
+       subContainerTr.appendChild(subCell);
+       tbody.appendChild(subContainerTr);
+     });
+
+
+     attachTreeClickListeners();
+   }
+
+
+   // Perspective B: Error Code -> Property -> Date
+   function renderErrorCodeHierarchy(tbody) {
+     const codeGroups = {};
+     rawDataset.forEach(row => {
+       if (!codeGroups[row.errorCode]) {
+         codeGroups[row.errorCode] = { total: 0, properties: {} };
+       }
+       codeGroups[row.errorCode].total += row.count;
+
+
+       if (!codeGroups[row.errorCode].properties[row.propertyName]) {
+         codeGroups[row.errorCode].properties[row.propertyName] = { total: 0, dates: {} };
+       }
+       codeGroups[row.errorCode].properties[row.propertyName].total += row.count;
+
+
+       if (!codeGroups[row.errorCode].properties[row.propertyName].dates[row.date]) {
+         codeGroups[row.errorCode].properties[row.propertyName].dates[row.date] = 0;
+       }
+       codeGroups[row.errorCode].properties[row.propertyName].dates[row.date] += row.count;
+     });
+
+
+     Object.keys(codeGroups).sort((a,b)=>parseInt(a)-parseInt(b)).forEach((cCode, cIdx) => {
+       const cData = codeGroups[cCode];
+       const cRowId = `c_top_${cIdx}`;
+
+
+       const tr = document.createElement('tr');
+       tr.className = "border-b border-gray-100 hover:bg-gray-50/50 cursor-pointer font-medium text-gray-900";
+       tr.dataset.target = cRowId;
+       tr.innerHTML = `
+         <td class="p-3 text-center text-gray-400 text-xs transition-transform duration-200 fold-arrow">▶</td>
+         <td class="p-3 font-semibold">
+           <span class="chart-filter-tag px-2.5 py-0.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-full font-mono font-bold shadow-sm transition"
+                 data-prop="ALL" data-code="${cCode}">
+             Code ${cCode}
+           </span>
+         </td>
+         <td class="p-3 text-xs text-gray-400 uppercase tracking-wider">${Object.keys(cData.properties).length} Impacted Properties</td>
+         <td class="p-3 text-right font-bold text-gray-900">${cData.total.toLocaleString()}</td>
+       `;
+       tbody.appendChild(tr);
+
+
+       const subContainerTr = document.createElement('tr');
+       subContainerTr.id = cRowId;
+       subContainerTr.className = "hidden bg-gray-50/40";
+       const subCell = document.createElement('td');
+       subCell.colSpan = 4;
+       subCell.className = "p-0 border-b border-gray-100";
+
+
+       const subTable = document.createElement('table');
+       subTable.className = "w-full border-l-4 border-blue-500 text-left bg-gray-50/40";
+       const subTbody = document.createElement('tbody');
+
+
+       Object.keys(cData.properties).sort().forEach((pName, pIdx) => {
+         const pData = cData.properties[pName];
+         const pRowId = `${cRowId}_p_${pIdx}`;
+
+
+         const pTr = document.createElement('tr');
+         pTr.className = "border-b border-gray-100/70 hover:bg-gray-100/50 cursor-pointer text-gray-700 text-xs";
+         pTr.dataset.target = pRowId;
+         pTr.innerHTML = `
+           <td class="p-2.5 pl-6 w-10 text-center text-gray-400 text-[10px] fold-arrow">▶</td>
+           <td class="p-2.5 font-semibold text-gray-800">
+             <span class="chart-filter-tag cursor-pointer hover:underline text-blue-600 font-medium" data-prop="${pName}" data-code="${cCode}">
+               ${pName}
+             </span>
+           </td>
+           <td class="p-2.5 text-gray-400 italic">Click property name to update graph</td>
+           <td class="p-2.5 text-right font-semibold pr-12">${pData.total.toLocaleString()}</td>
+         `;
+         subTbody.appendChild(pTr);
+
+
+         const dateContainerTr = document.createElement('tr');
+         dateContainerTr.id = pRowId;
+         dateContainerTr.className = "hidden bg-white";
+         const dateCell = document.createElement('td');
+         dateCell.colSpan = 4;
+         dateCell.className = "p-0";
+
+
+         const dateTable = document.createElement('table');
+         dateTable.className = "w-full border-l-4 border-amber-500 text-left bg-white text-xs text-gray-600";
+         const dateTbody = document.createElement('tbody');
+
+
+         Object.keys(pData.dates).sort((a,b)=>b.localeCompare(a)).forEach(dt => {
+           const dCount = pData.dates[dt];
+           const dTr = document.createElement('tr');
+           dTr.className = "border-b border-gray-50 hover:bg-gray-50/30";
+           dTr.innerHTML = `
+             <td class="p-2 pl-14 text-gray-400 font-mono">${dt}</td>
+             <td class="p-2 text-right pr-24 font-medium">${dCount.toLocaleString()}</td>
+           `;
+           dateTbody.appendChild(dTr);
+         });
+
+
+         dateTable.appendChild(dateTbody);
+         dateCell.appendChild(dateTable);
+         dateContainerTr.appendChild(dateCell);
+         subTbody.appendChild(dateContainerTr);
+       });
+
+
+       subTable.appendChild(subTbody);
+       subCell.appendChild(subTable);
+       subContainerTr.appendChild(subCell);
+       tbody.appendChild(subContainerTr);
+     });
+
+
+     attachTreeClickListeners();
+   }
+
+
+   function attachTreeClickListeners() {
+     document.querySelectorAll('#tableBody tr[data-target]').forEach(row => {
+       row.addEventListener('click', (e) => {
+         if (e.target.classList.contains('chart-filter-tag')) return;
+
+
+         const targetId = row.getAttribute('data-target');
+         const targetRow = document.getElementById(targetId);
+         const arrowCell = row.querySelector('.fold-arrow');
+
+
+         if (targetRow.classList.contains('hidden')) {
+           targetRow.classList.remove('hidden');
+           if (arrowCell) arrowCell.innerText = '▼';
+         } else {
+           targetRow.classList.add('hidden');
+           if (arrowCell) arrowCell.innerText = '▶';
+         }
+       });
+     });
+
+
+     document.querySelectorAll('.chart-filter-tag').forEach(tag => {
+       tag.addEventListener('click', (e) => {
+         e.stopPropagation();
+         const propertyName = tag.getAttribute('data-prop');
+         const errorCode = parseInt(tag.getAttribute('data-code'));
+
+
+         isolatedChartFilter = { propertyName, errorCode };
+         document.getElementById('resetChartFilter').classList.remove('hidden');
+         applyChartDataFilter();
+       });
+     });
+   }
+
+
+   // --- CHART ENGINE RENDERING CONTROLS ---
+   function applyChartDataFilter() {
+     if (!isolatedChartFilter) {
+       renderChart(rawDataset);
+       return;
+     }
+    
+     if (isolatedChartFilter.propertyName === 'ALL') {
+       const filtered = rawDataset.filter(d => d.errorCode === isolatedChartFilter.errorCode);
+       renderChart(filtered, `Isolating: Error Code ${isolatedChartFilter.errorCode} Across All Properties`);
+     } else {
+       const filtered = rawDataset.filter(d =>
+         d.propertyName === isolatedChartFilter.propertyName &&
+         d.errorCode === isolatedChartFilter.errorCode
+       );
+       renderChart(filtered, `Isolating: ${isolatedChartFilter.propertyName} (Code ${isolatedChartFilter.errorCode})`);
+     }
+   }
+
+
+   function renderChart(data, customTitleSuffix = null) {
+     const ctx = document.getElementById('errorChart').getContext('2d');
+     const dates = [...new Set(rawDataset.map(item => item.date))].sort();
+    
+     let datasets = [];
+     const colorPalette = ['#007672', '#EB690B', '#2563eb', '#16a34a'];
+
+
+     if (isolatedChartFilter && isolatedChartFilter.propertyName !== 'ALL' && data.length > 0) {
+       datasets = [{
+         label: `${isolatedChartFilter.propertyName} - Code ${isolatedChartFilter.errorCode}`,
+         borderColor: '#e11d48',
+         backgroundColor: 'rgba(225, 29, 72, 0.05)',
+         borderWidth: 3,
+         fill: true,
+         tension: 0.1,
+         data: dates.map(dt => {
+           const matches = data.filter(d => d.date === dt);
+           return matches.reduce((sum, current) => sum + current.count, 0);
+         })
+       }];
+     } else {
+       const activeProperties = [...new Set(data.map(item => item.propertyName))].sort();
+      
+       datasets = activeProperties.map((prop) => {
+         const baseProperties = [...new Set(rawDataset.map(item => item.propertyName))].sort();
+         const baseIdx = baseProperties.indexOf(prop);
+        
+         return {
+           label: prop,
+           borderColor: colorPalette[baseIdx !== -1 ? baseIdx % colorPalette.length : 0],
+           backgroundColor: 'transparent',
+           borderWidth: 2.5,
+           tension: 0.1,
+           data: dates.map(dt => {
+             const matches = data.filter(d => d.date === dt && d.propertyName === prop);
+             return matches.reduce((sum, current) => sum + current.count, 0);
+           })
+         };
+       });
+     }
+
+
+     if (errorChart) { errorChart.destroy(); }
+
+
+     errorChart = new Chart(ctx, {
+       type: 'line',
+       data: { labels: dates, datasets: datasets },
+       options: {
+         responsive: true,
+         maintainAspectRatio: false,
+         plugins: {
+           legend: { position: 'top' },
+           title: {
+             display: !!customTitleSuffix,
+             text: customTitleSuffix || '',
+             color: '#475569',
+             font: { weight: 'bold', size: 13 }
+           }
+         },
+         scales: {
+           y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+           x: { grid: { display: false } }
+         }
+       }
+     });
+   }
+
+
+   document.getElementById('filterBtn').addEventListener('click', loadData);
+  
+   document.getElementById('resetChartFilter').addEventListener('click', () => {
+     isolatedChartFilter = null;
+     document.getElementById('resetChartFilter').classList.add('hidden');
+     applyChartDataFilter();
+   });
+
+
+   const propBtn = document.getElementById('togglePropView');
+   const codeBtn = document.getElementById('toggleCodeView');
+
+
+   propBtn.addEventListener('click', () => {
+     currentViewMode = 'property';
+     propBtn.className = "px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all bg-white text-blue-700 shadow-sm";
+     codeBtn.className = "px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all text-gray-500 hover:text-gray-900";
+     buildViewLayout();
+   });
+
+
+   codeBtn.addEventListener('click', () => {
+     currentViewMode = 'code';
+     codeBtn.className = "px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all bg-white text-blue-700 shadow-sm";
+     propBtn.className = "px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all text-gray-500 hover:text-gray-900";
+     buildViewLayout();
+   });
+
+
+   document.getElementById('backfillBtn').addEventListener('click', async () => {
+     const btn = document.getElementById('backfillBtn');
+     btn.disabled = true;
+     btn.innerText = "Processing Backfill...";
+    
+     try {
+       const triggerBackfill = functions.httpsCallable('triggerHistoricErrorBackfill');
+       const res = await triggerBackfill({ days: 30 });
+       alert(`Backfill complete! Operations successful. Records synced: ${res.data.recordsSynced}`);
+       loadData();
+     } catch (error) {
+       console.error("Backfill Call Fail:", error);
+       alert("Error executing backfill operational pipeline strategy.");
+     } finally {
+       btn.disabled = false;
+       btn.innerText = "Run 30-Day Backfill";
+     }
+   });
+
+
+   firebase.auth().onAuthStateChanged((user) => {
+     if (user) {
+       loadData();
+     }
+   });
+ </script>
+</body>
+</html>
